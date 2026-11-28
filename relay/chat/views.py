@@ -44,7 +44,7 @@ class HomeView(LoginRequiredMixin, ListView):
     login_url = reverse_lazy('log')
 
     def get_queryset(self):
-
+        
         last_message = Message.objects.filter(
             group=OuterRef("pk") # pk группы, которую обрабатывает запрос 
         ).order_by("-timestamp", "-id")
@@ -110,8 +110,8 @@ class HomeView(LoginRequiredMixin, ListView):
         return context
 
 # генерация сообщений группы, количество которых ограничено 
-def chat_data(request, uuid):
-    group = get_object_or_404(Group, uuid=uuid, members=request.user)
+def chat_data(request, group):
+    # group = get_object_or_404(Group, uuid=uuid, members=request.user)
 
     # дата самаго старшего сообщения
     before = request.GET.get("before")
@@ -165,7 +165,8 @@ def chat_data(request, uuid):
 
 @login_required
 def old_message(request, uuid):
-    items = chat_data(request=request, uuid=uuid)
+    group = get_object_or_404(Group, uuid=uuid, members=request.user)
+    items = chat_data(request=request, group=group)
     data = []
     for item in items[::-1]:
         if item.type_content() == "message":
@@ -221,7 +222,7 @@ class ChatView(HomeView):
         group_uuid = self.kwargs['uuid']
         group = get_object_or_404(Group, uuid=group_uuid, members=self.request.user)
 
-        items_chat = chat_data(self.request, group_uuid)
+        items_chat = chat_data(self.request, group)
 
         member_group = get_object_or_404(GroupMemberModel, group=group, user=self.request.user)
 
@@ -234,6 +235,7 @@ class ChatView(HomeView):
 
 
         context = super().get_context_data(**kwargs)
+
         # id последнего сообщения, который прочитал собеседник (для нас)
         com_last_read_mess_id = None 
         if group.type == group.GroupType.PRIVATE and id_max is not None:
@@ -243,9 +245,11 @@ class ChatView(HomeView):
             # отправка websocket сообщения для подсчета сообщений (для собеседника)
             channel_layer = get_channel_layer()
             payload = {
+                "type": "count_read", 
                 "group_uuid": str(group.uuid), 
                 "id_message_read": id_max, # id последнео прочитаного нами сообщения для собеседника
             }
+            
             async_to_sync(channel_layer.group_send)(
                 f"user_{member_group_companion.user_id}", 
                 {
@@ -298,35 +302,26 @@ class GroupEditView(UpdateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        group = self.object
-        current_groupmember = get_object_or_404(GroupMemberModel, user=self.request.user, group=group)
         
-        context['current_groupmember'] = current_groupmember
-        context['members_info'] = GroupMemberModel.objects.filter(group=group)
+        context['current_groupmember'] = self.member
+        context['members_info'] = GroupMemberModel.objects.filter(group=self.group).select_related('user')
         return context
     
     def dispatch(self, request, *args, **kwargs): 
-        # rights check
-        group = self.get_object()
-        member = get_object_or_404(
+        self.group = self.get_object()
+        self.member = get_object_or_404(
             GroupMemberModel, 
-            group=group, 
+            group=self.group, 
             user=request.user
         )
-        if not (member.is_admin or member.is_creator):
+        if not (self.member.is_admin or self.member.is_creator):
             return HttpResponseForbidden()
         return super().dispatch(request, *args, **kwargs)
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
-        user = self.request.user  
-        group = self.get_object()
-        groups = user.group_set.all()
-
-        users = User.objects.filter(group__in=groups).exclude(id=user.id).exclude(
-            groupmembermodel__group=group
-        ).distinct()
-        kwargs['members_queryset'] = users
+        members = self.group.members.values_list("id")
+        kwargs['members_queryset'] = self.request.user.friends.exclude(id__in=members)
         kwargs['edit'] = True
         return kwargs
     
@@ -617,14 +612,16 @@ class CreateGroupView(FormView):
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         user = self.request.user  
-        groups = user.group_set.all()
+        # groups = user.group_set.all()
 
-        kwargs["members_queryset"] = (
-            User.objects
-            .filter(group__in=groups)
-            .exclude(id=user.id)
-            .distinct()
-        )
+        # kwargs["members_queryset"] = (
+        #     User.objects
+        #     .filter(group__in=groups)
+        #     .exclude(id=user.id)
+        #     .distinct()
+        # )
+
+        kwargs["members_queryset"] = self.request.user.friends.all()
 
         return kwargs
 

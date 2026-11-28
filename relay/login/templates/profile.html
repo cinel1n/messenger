@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="{% static 'css/profile.css' %}">
 {% endblock %}
 
-{% block title %}{{object.username}}{% endblock%}
+{% block title %}{{object.first_name}} {{object.last_name}} {{object.username}} {% endblock%}
 {% block content %}
 <div class="profile-card" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
     
@@ -74,6 +74,42 @@
             write
         </button>
     </form>
+
+    {% if friend %}
+    <form method="POST" action="{% url 'delete-friend' object.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn mess-btn">
+                delete friend
+        </button>
+    </form>
+    {% elif sent %}
+    <form method="POST" action="{% url 'cancel-friend-request' object.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn mess-btn">
+                cancel request
+        </button>
+    </form>
+    {% elif request %}
+    <form method="POST" action="{% url 'accept-friend-request' object.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn mess-btn">
+               accept friend request
+        </button>
+    </form>
+
+    
+    {% else %}
+    <form method="POST" action="{% url 'friend-request' object.pk %}">
+        {% csrf_token %}
+        {{friend}}
+        {{send}}
+        {{request}}
+        <button type="submit" class="btn mess-btn">
+             send a friend request
+        </button>
+    </form>
+
+    {% endif %}
     {% endif %}
 </div>
 

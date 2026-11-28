@@ -37,6 +37,7 @@
                 {% if request.user.is_authenticated %}
                 {% url 'create_group' as create_group_url %}
                 {% url 'profile' request.user.username as profile_url %}
+                {% url 'my_friends' as friends_url %}
                 <li class="nav-item">
                     <a class="nav-link{% if request.path == create_group_url %} active{% endif %}"
                        {% if request.path == create_group_url %}aria-current="page"{% endif %}
@@ -46,6 +47,11 @@
                     <a class="nav-link{% if request.path == profile_url %} active{% endif %}"
                        {% if request.path == profile_url %}aria-current="page"{% endif %}
                        href="{{ profile_url }}">{{ request.user.first_name|default:request.user.username }}</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link{% if request.path == friends_url %} active{% endif %}"
+                       {% if request.path == friends_url %}aria-current="page"{% endif %}
+                       href="{{ friends_url }}">My Friends</a>
                 </li>
                 {% endif %}
             </ul>
@@ -57,7 +63,6 @@
                            placeholder="Username" aria-label="Username"
                            aria-describedby="basic-addon1" autocomplete="off">
                 </div>
-                {# Выпадающие результаты поиска: раскомментируйте, если нужны. Сейчас блок нигде не выводился #}
                 {# {% block search_user %}{% endblock %} #}
             </form>
         </div>

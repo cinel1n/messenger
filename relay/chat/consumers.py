@@ -132,7 +132,7 @@ class GroupConsumer(AsyncWebsocketConsumer):
         
         if type == "count_read" and group.type == group.GroupType.PRIVATE:
             id_message_read = int(text_data.get("id_message_read", None))
-            
+            print(1)
             companion = [i for i in member_ids if i != self.user.id][0]
 
             payload = {

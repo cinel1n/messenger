@@ -14,11 +14,14 @@ from django.contrib.auth import get_user_model
 from django.http import HttpResponse
 from .tasks import *
 from django.db import models
+from django.http import HttpResponse, HttpResponseRedirect
 from django.views.decorators.http import require_http_methods
 from .validators import compress_image
 from django.utils.decorators import method_decorator
 from django.contrib.auth.views import PasswordResetView
 from .form import RedefinedPasswordResetForm
+from .models import *
+from django.db.models import Q
 from django_ratelimit.decorators import ratelimit
 
 User = get_user_model()
@@ -105,7 +108,6 @@ class ProfileEditView(UpdateView):
         if old_email != new_email: 
             
             users_email = User.objects.filter(email__iexact=new_email, is_email=True)
-            print(users_email)
             if users_email.exists(): 
                 form.add_error("email", "This email is already in use.")
                 return super().form_invalid(form)
@@ -119,6 +121,59 @@ class ProfileEditView(UpdateView):
             kwargs={"username":self.request.user.username}
         )
 
+def delete_friend(request, pk):
+    request.user.friends.remove(pk)
+    FriendRequestModel.objects.create(from_user_id=pk, to_user_id=request.user.id)
+    return HttpResponse("The user has been unfriended")
+
+def friend_request(request, pk):
+    FriendRequestModel.objects.create(from_user_id=request.user.pk, to_user_id=pk)
+    return HttpResponse("request was sended")
+
+#принять заявку в др
+def accept_friend_request(request, pk):
+
+    request.user.friends.add(pk)
+    FriendRequestModel.objects.filter(from_user_id=pk, to_user_id=request.user.id).delete()
+    return HttpResponse("")
+    
+# отклонить заявку в др
+def decline_friend_request(request, pk):
+    # сделать запрет на отправку заявок на какое-то время
+
+    FriendRequestModel.objects.filter(from_user_id=pk, to_user_id=request.user.id).delete()
+    return HttpResponse("")
+    
+
+# отозвать свою заявку в др
+def cancel_friend_request(request, pk):
+    FriendRequestModel.objects.filter(from_user_id=request.user.id, to_user_id=pk).delete
+    
+    return HttpResponse("")
+    
+
+
+class FriendsView(ListView):
+    model = FriendRequestModel
+    template_name = "friends.html"
+
+    def get_queryset(self):
+        friends = self.request.user.friends.all()
+
+        return friends
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+
+        requests = FriendRequestModel.objects.filter(
+            Q(from_user=user)| Q(to_user=user)
+        ).select_related("from_user", "to_user")
+
+        context["send_request"] = [req for req in requests if req.from_user_id == user.id]
+        context["get_request"] = [req for req in requests if req.to_user_id == user.id]
+
+        return context
 
 class ProfileView(DetailView):
     model = User
@@ -128,6 +183,27 @@ class ProfileView(DetailView):
     slug_field = "username"
     slug_url_kwarg = 'username'
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        obj = self.object
+
+
+        if user.friends.filter(pk=obj.pk).exists():
+            context["friend"] = True
+
+        elif FriendRequestModel.objects.filter(
+            from_user=user, to_user=obj
+        ):
+            context["sent"] = True
+
+        elif FriendRequestModel.objects.filter(
+            to_user=user, from_user=obj
+        ):
+            context["request"] = True
+        
+        return context
+        
 
 @require_http_methods("POST")
 @ratelimit(key="user", rate="5/h", block=True)

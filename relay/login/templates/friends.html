@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'css/friends.css' %}">
+{% endblock %}
+
+{% block title %}Friends{% endblock %}
+
+{% block content %}
+
+<div class="friends-card" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+
+    <header class="friends-head">
+        <h2>Friends</h2>
+    </header>
+
+    <nav class="friends-tabs" role="tablist" aria-label="Friends sections">
+        <button type="button" class="friends-tab is-active" role="tab" data-tab="friends" aria-selected="true">
+            Friends <span class="friends-count" id="count-friends">{{ object_list|length }}</span>
+        </button>
+        <button type="button" class="friends-tab" role="tab" data-tab="incoming" aria-selected="false">
+            Requests <span class="friends-count friends-count--alert{% if not get_request %} is-zero{% endif %}" id="count-incoming">{{ get_request|length }}</span>
+        </button>
+        <button type="button" class="friends-tab" role="tab" data-tab="sent" aria-selected="false">
+            Sent <span class="friends-count" id="count-sent">{{ send_request|length }}</span>
+        </button>
+    </nav>
+
+
+
+    <section class="friends-panel" data-panel="friends" role="tabpanel">
+        <div class="friends-list">
+            {% for friend in object_list %}
+            <div class="friend-item" id="friend-{{ friend.id }}">
+                <a class="friend-avatar" href="{% url 'profile' friend.username %}">
+                    <img src="{{ friend.get_avatar_url }}" alt="" loading="lazy">
+                </a>
+
+                <div class="friend-info">
+                    <a class="friend-name" href="{% url 'profile' friend.username %}">
+                        {{ friend.first_name|default:friend.username }}{% if friend.last_name %} {{ friend.last_name }}{% endif %}
+                    </a>
+                    <span class="friend-username">@{{ friend.username }}</span>
+                </div>
+
+                <div class="friend-actions">
+                    <button type="button" class="friend-btn friend-btn--delete"
+                            data-list="friends"
+                            hx-delete="{% url 'delete-friend' friend.id %}"
+                            hx-confirm="Remove {{ friend.username }} from your friends?"
+                            hx-target="closest .friend-item"
+                            hx-swap="outerHTML swap:250ms">
+                        Delete from friends
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <p class="friends-empty" id="empty-friends"{% if object_list %} hidden{% endif %}>
+            You have no friends yet. Find people with the search at the top of the page.
+        </p>
+    </section>
+
+
+    {# ============ Входящие заявки ============ #}
+    <section class="friends-panel" data-panel="incoming" role="tabpanel" hidden>
+        <div class="friends-list">
+            {% for req in get_request %}
+            <div class="friend-item" id="request-{{ req.id }}">
+                <a class="friend-avatar" href="{% url 'profile' req.from_user.username %}">
+                    <img src="{{ req.from_user.get_avatar_url }}" alt="" loading="lazy">
+                </a>
+
+                <div class="friend-info">
+                    <a class="friend-name" href="{% url 'profile' req.from_user.username %}">
+                        {{ req.from_user.first_name|default:req.from_user.username }}{% if req.from_user.last_name %} {{ req.from_user.last_name }}{% endif %}
+                    </a>
+                    <span class="friend-username">@{{ req.from_user.username }}</span>
+                    <span class="friend-meta">{{ req.created_at|timesince }} ago</span>
+                </div>
+
+                <div class="friend-actions">
+                    <button type="button" class="friend-btn friend-btn--primary"
+                            data-list="incoming"
+                            hx-post="{% url 'accept-friend-request' req.from_user.id %}"
+                            hx-target="closest .friend-item"
+                            hx-swap="outerHTML swap:250ms">
+                        Accept
+                    </button>
+                    <button type="button" class="friend-btn friend-btn--delete"
+                            data-list="incoming"
+                            hx-delete="{% url 'decline-friend-request' req.from_user.id %}"
+                            hx-confirm="Decline the request from {{ req.from_user.username }}?"
+                            hx-target="closest .friend-item"
+                            hx-swap="outerHTML swap:250ms">
+                        Decline
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <p class="friends-empty" id="empty-incoming"{% if get_request %} hidden{% endif %}>
+            No incoming requests.
+        </p>
+    </section>
+
+
+    {# ============ Отправленные заявки ============ #}
+    <section class="friends-panel" data-panel="sent" role="tabpanel" hidden>
+        <div class="friends-list">
+            {% for req in send_request %}
+            <div class="friend-item" id="sent-{{ req.id }}">
+                <a class="friend-avatar" href="{% url 'profile' req.to_user.username %}">
+                    <img src="{{ req.to_user.get_avatar_url }}" alt="" loading="lazy">
+                </a>
+
+                <div class="friend-info">
+                    <a class="friend-name" href="{% url 'profile' req.to_user.username %}">
+                        {{ req.to_user.first_name|default:req.to_user.username }}{% if req.to_user.last_name %} {{ req.to_user.last_name }}{% endif %}
+                    </a>
+                    <span class="friend-username">@{{ req.to_user.username }}</span>
+                    <span class="friend-meta">Sent {{ req.created_at|timesince }} ago</span>
+                </div>
+
+                <div class="friend-actions">
+                    <button type="button" class="friend-btn friend-btn--neutral"
+                            data-list="sent"
+                            hx-delete="{% url 'cancel-friend-request' req.id %}"
+                            hx-confirm="Cancel the request to {{ req.to_user.username }}?"
+                            hx-target="closest .friend-item"
+                            hx-swap="outerHTML swap:250ms">
+                        Cancel request
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <p class="friends-empty" id="empty-sent"{% if send_request %} hidden{% endif %}>
+            You have no pending requests.
+        </p>
+    </section>
+
+</div>
+
+<script>
+(function () {
+    // ---- Вкладки: активная хранится в адресе (#incoming), поэтому переживает обновление страницы ----
+    const tabs = document.querySelectorAll(".friends-tab")
+    const panels = document.querySelectorAll(".friends-panel")
+
+    function openTab(name) {
+        if (![...tabs].some(t => t.dataset.tab === name)) name = "friends"
+        tabs.forEach(t => {
+            const on = t.dataset.tab === name
+            t.classList.toggle("is-active", on)
+            t.setAttribute("aria-selected", on ? "true" : "false")
+        })
+        panels.forEach(p => { p.hidden = p.dataset.panel !== name })
+    }
+
+    tabs.forEach(t => t.addEventListener("click", () => {
+        openTab(t.dataset.tab)
+        history.replaceState(null, "", "#" + t.dataset.tab)
+    }))
+    openTab(location.hash.slice(1))
+
+    // ---- Счётчики и пустое состояние после удаления строки ----
+    document.body.addEventListener("htmx:afterRequest", function (e) {
+        const name = e.detail.elt.dataset.list
+        if (!name || !e.detail.successful) return
+
+        const counter = document.getElementById("count-" + name)
+        const left = Math.max(0, (parseInt(counter.textContent, 10) || 0) - 1)
+        counter.textContent = left
+        counter.classList.toggle("is-zero", left === 0)
+        document.getElementById("empty-" + name).hidden = left !== 0
+    })
+})()
+</script>
+
+{% endblock %}

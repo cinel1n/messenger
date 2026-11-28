@@ -3,6 +3,7 @@
 
 {% block style %}
 <link rel="stylesheet" href="{% static 'css/group-info.css' %}">
+<script src="{% static 'js/group.js' %}"></script>
 {% endblock %}
 
 {% block title %}{{ object.name }}{% endblock %}
@@ -59,7 +60,9 @@
             </div>
 
             <div class="member-info">
-                <a href="{% url 'profile' member.user.username %}">{{ member.user.username }}</a>
+                <a href="{% url 'profile' member.user.username %}">{{ member.user.first_name }} {{member.user.last_name}}
+                    <span style="font-size:10px">{{member.user.username}}</span>
+                </a>
                 {% if member.user == request.user %}
                 <span class="member-role member-role--you">You</span>
                 {% endif %}

@@ -1,0 +1,321 @@
+/* ==========================================================
+   Переменные (те же, что в home.css и group-info.css).
+   Если вы вынесли их в general.css, этот блок можно удалить
+   ========================================================== */
+:root {
+    --brand: #3b71ca;
+    --brand-soft: #e3edfb;
+    --page-bg: #eef1f5;
+    --surface: #ffffff;
+    --text: #1f2933;
+    --muted: #7b8794;
+    --border: #e4e7eb;
+    --danger: #c21515;
+}
+
+body:has(.friends-card) {
+    background: var(--page-bg);
+}
+
+
+/* ==========================================================
+   Карточка
+   ========================================================== */
+.friends-card {
+    width: calc(100% - 24px);
+    max-width: 640px;
+    margin: 24px auto;
+    padding: 24px 28px;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(31, 41, 51, 0.08);
+}
+
+.friends-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    margin-bottom: 8px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.friends-head h2 {
+    margin: 0;
+    color: var(--text);
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.friends-count {
+    padding: 2px 10px;
+
+    color: var(--muted);
+    background: var(--page-bg);
+    border-radius: 999px;
+
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+
+/* ==========================================================
+   Список друзей
+   ========================================================== */
+.friends-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.friend-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--border);
+
+    transition: opacity 0.25s ease;
+}
+
+.friend-item:last-child {
+    border-bottom: 0;
+}
+
+.friend-item.htmx-swapping {
+    opacity: 0;                      /* плавное исчезновение при удалении */
+}
+
+.friend-avatar {
+    flex-shrink: 0;
+}
+
+.friend-avatar img {
+    display: block;
+    width: 52px;
+    height: 52px;
+
+    object-fit: cover;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+}
+
+.friend-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;                    /* без этого длинное имя не обрезается */
+}
+
+.friend-name {
+    overflow: hidden;
+
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.friend-name:hover {
+    color: var(--brand);
+}
+
+.friend-username {
+    overflow: hidden;
+
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+
+/* ==========================================================
+   Кнопки
+   ========================================================== */
+.friend-actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 6px;
+}
+
+.friend-btn {
+    padding: 7px 14px;
+
+    border: 1px solid transparent;
+    border-radius: 8px;
+
+    font-size: 0.82rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+
+    transition: background-color 0.2s ease, color 0.2s ease,
+                border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.friend-btn:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+}
+
+.friend-btn.htmx-request {
+    opacity: 0.6;                    /* пока идёт запрос, повторное нажатие невозможно */
+    pointer-events: none;
+}
+
+.friend-btn--primary {
+    color: #fff;
+    background: var(--brand);
+}
+
+.friend-btn--primary:hover {
+    color: #fff;
+    background: rgb(49, 98, 180);
+}
+
+.friend-btn--delete {
+    color: #a92c2c;
+    background: #fff;
+    border-color: #e8bcbc;
+}
+
+.friend-btn--delete:hover {
+    color: #fff;
+    background: #a92c2c;
+    border-color: #a92c2c;
+}
+
+
+/* ==========================================================
+   Пустое состояние
+   ========================================================== */
+.friends-empty {
+    margin: 24px 0 8px;
+
+    color: var(--muted);
+    text-align: center;
+}
+
+.friends-empty[hidden] {
+    display: none;
+}
+
+
+/* ==========================================================
+   Адаптивность
+   ========================================================== */
+@media (max-width: 575.98px) {
+    .friends-card {
+        width: 100%;
+        margin: 0;
+        padding: 18px 16px;
+
+        border-width: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .friend-item {
+        flex-wrap: wrap;
+    }
+
+    .friend-actions {
+        width: 100%;
+        padding-left: 66px;          /* выравнивание под именем: аватар 52px и отступ 14px */
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .friends-card * {
+        transition: none !important;
+    }
+}
+
+
+/* ==========================================================
+   Вкладки
+   ========================================================== */
+.friends-tabs {
+    display: flex;
+    gap: 4px;
+
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.friends-tab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    margin-bottom: -1px;
+    padding: 10px 14px;
+
+    color: var(--muted);
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.friends-tab:hover {
+    color: var(--text);
+}
+
+.friends-tab.is-active {
+    color: var(--brand);
+    border-bottom-color: var(--brand);
+}
+
+.friends-tab:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: -2px;
+}
+
+/* Бейдж входящих заявок выделен, пока там что-то есть */
+.friends-count--alert {
+    color: #fff;
+    background: var(--brand);
+}
+
+.friends-count--alert.is-zero {
+    color: var(--muted);
+    background: var(--page-bg);
+}
+
+.friends-panel[hidden] {
+    display: none;
+}
+
+
+/* ==========================================================
+   Дополнения к строке пользователя
+   ========================================================== */
+.friend-meta {
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+
+.friend-btn--neutral {
+    color: var(--text);
+    background: #fff;
+    border-color: var(--border);
+}
+
+.friend-btn--neutral:hover {
+    background: var(--page-bg);
+    border-color: #cbd2d9;
+}

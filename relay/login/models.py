@@ -34,6 +34,22 @@ class UserManager(BaseUserManager):
         )
 
 
+class FriendRequestModel(models.Model):
+    from_user = models.ForeignKey("User", blank=True, null=True, 
+                              on_delete=models.CASCADE, related_name="user_from")
+    to_user = models.ForeignKey("User", blank=True, null=True, 
+                              on_delete=models.CASCADE, related_name="user_to")
+    data = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["from_user", "to_user"], 
+                name="unique_request_friend"
+            )
+        ]
+
+
 class User(AbstractBaseUser, PermissionsMixin):
     username = models.CharField(max_length=30, unique=True)
     email = models.EmailField(blank=True, default="")
@@ -45,6 +61,7 @@ class User(AbstractBaseUser, PermissionsMixin):
         validators=[validate_avatar_size]
         )
 
+    friends = models.ManyToManyField("self", blank=True)
     is_email = models.BooleanField(default=False)
     verification_uuid = models.UUIDField(default=uuid.uuid4)
 

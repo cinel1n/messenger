@@ -1,6 +1,6 @@
 from django.urls import path
 from . import views
-from .views import LoginUserView, RegisterUserView, MyPasswordResetView, logout_, ProfileView, ProfileEditView, verify, confirm_email
+from .views import *
 from .api import UserAPIView
 from django.contrib.auth import views as auth_views
 
@@ -13,8 +13,13 @@ urlpatterns = [
     path("verify/<uuid:uuid>", verify, name="verify"),
     path("confirm-email", confirm_email, name="confirm-email"),
     path("profile/<str:username>", ProfileView.as_view(), name="profile"),
-    
 
+    path("cancel-friend-request/<int:pk>", cancel_friend_request, name="cancel-friend-request"),
+    path("accept-friend-request/<int:pk>", accept_friend_request, name="accept-friend-request"), 
+    path("decline-friend-request/<int:pk>", decline_friend_request, name="decline-friend-request"), 
+    path("friend-request/<int:pk>", friend_request, name="friend-request"),
+    path("delete-friend/<int:pk>", delete_friend, name="delete-friend"),
+    path("friends", FriendsView.as_view(), name="my_friends"),
     # API
     path("api/users", UserAPIView.as_view(), name="api_user"), 
     path("api/users/<int:pk>", UserAPIView.as_view(), name="api_user_detail"), 
