@@ -14,6 +14,10 @@ urlpatterns = [
     path("confirm-email", confirm_email, name="confirm-email"),
     path("profile/<str:username>", ProfileView.as_view(), name="profile"),
 
+    path("block/<int:pk>", block_user, name="block"),
+    path("unblock/<int:pk>", unblock_user, name="unblock"),
+
+
     path("cancel-friend-request/<int:pk>", cancel_friend_request, name="cancel-friend-request"),
     path("accept-friend-request/<int:pk>", accept_friend_request, name="accept-friend-request"), 
     path("decline-friend-request/<int:pk>", decline_friend_request, name="decline-friend-request"), 

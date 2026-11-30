@@ -72,8 +72,9 @@ class Group(models.Model):
                 ),
                 None,
             )
-
-            return companion.get_avatar_url()
+            if companion is not None:
+                return companion.get_avatar_url()
+            return
 
         return static(DEFAULT_AVATAR)
 

@@ -50,6 +50,22 @@ class FriendRequestModel(models.Model):
         ]
 
 
+class UserBlockModel(models.Model):
+    block_creater = models.ForeignKey("User", blank=True, null=True, 
+                              on_delete=models.CASCADE, related_name="block_creater")
+    block_receiver = models.ForeignKey("User", blank=True, null=True, 
+                              on_delete=models.CASCADE, related_name="block_receiver")
+    data = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["block_creater", "block_receiver"], 
+                name="unique_block"
+            )
+        ]
+
+
 class User(AbstractBaseUser, PermissionsMixin):
     username = models.CharField(max_length=30, unique=True)
     email = models.EmailField(blank=True, default="")

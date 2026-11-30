@@ -17,10 +17,13 @@ from django.db import models
 from django.http import HttpResponse, HttpResponseRedirect
 from django.views.decorators.http import require_http_methods
 from .validators import compress_image
+from django.db import transaction
 from django.utils.decorators import method_decorator
 from django.contrib.auth.views import PasswordResetView
 from .form import RedefinedPasswordResetForm
 from .models import *
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
 from django.db.models import Q
 from django_ratelimit.decorators import ratelimit
 
@@ -151,6 +154,44 @@ def cancel_friend_request(request, pk):
     
     return HttpResponse("")
     
+from chat.models import Group
+
+@transaction.atomic
+def block_user(request, pk):
+    UserBlockModel.objects.create(block_creater_id=request.user.id, block_receiver_id=pk)
+    request.user.friends.remove(pk)
+
+    group = Group.objects.filter(
+        members=pk, 
+        type=Group.GroupType.PRIVATE
+    ).filter(
+        members=request.user
+    )
+    
+
+    if group.exists():
+        channel_layer = get_channel_layer()
+        for id_user in [request.user.id, pk]:
+
+            async_to_sync(channel_layer.group_send)(
+                f'user_{id_user}', 
+                {
+                    "type":"force_block", 
+                    "payload":{
+                        "type":"force_block", 
+                        "group_uuid":str(group[0].uuid), 
+                    }
+                    
+                }
+            )
+
+    return HttpResponse("user was blocked")
+
+
+def unblock_user(request, pk):
+    UserBlockModel.objects.filter(block_creater_id=request.user.id, block_receiver_id=pk).delete()
+
+    return HttpResponse("user was unblocked")
 
 
 class FriendsView(ListView):
@@ -187,6 +228,16 @@ class ProfileView(DetailView):
         context = super().get_context_data(**kwargs)
         user = self.request.user
         obj = self.object
+
+        context["block_creator"] = UserBlockModel.objects.filter(
+            block_creater=user,
+            block_receiver=obj
+        ).exists()
+
+        context["block_receiver"] = UserBlockModel.objects.filter(
+            block_creater=obj,
+            block_receiver=user
+        ).exists()
 
 
         if user.friends.filter(pk=obj.pk).exists():

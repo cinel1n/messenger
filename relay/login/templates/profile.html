@@ -5,120 +5,136 @@
 <link rel="stylesheet" href="{% static 'css/profile.css' %}">
 {% endblock %}
 
-{% block title %}{{object.first_name}} {{object.last_name}} {{object.username}} {% endblock%}
+{% block title %}{{ object.first_name|default:object.username }} (@{{ object.username }}){% endblock %}
+
 {% block content %}
 <div class="profile-card" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
-    
-    <ul class="list-group profile-list">
-        {% if object.avatar%}
-        <img
-        
-            src="{{ object.avatar.url }}"
-            alt="Avatar"
-            class="profile-avatar-preview"
-        >
-        {% endif %}
-        <li class="list-group-item profile-item">
-            <span class="field-value">{{ object.username }}</span>
-            <span class="type-field">Username</span>
-        </li>
 
+    <header class="profile-head">
+        <img class="profile-avatar" src="{{ object.get_avatar_url }}" alt="">
+        <h2 class="profile-name">
+            {{ object.first_name|default:object.username }}{% if object.last_name %} {{ object.last_name }}{% endif %}
+        </h2>
+        <p class="profile-handle">@{{ object.username }}</p>
+        {% if is_friend and user != object %}
+        <span class="profile-badge">Friends</span>
+        {% endif %}
+    </header>
+
+    {% if block_creator %}
+
+    {# ============ Вы заблокировали этого пользователя ============ #}
+    <div class="blocked-box">
+        <p>You have blocked this user. You can't message each other until you unblock them.</p>
+        <form method="post" action="{% url 'unblock' object.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-profile btn-profile--secondary">Unblock</button>
+        </form>
+    </div>
+
+    {% else %}
+
+    {# ============ Данные ============ #}
+    {% if object.first_name or object.last_name or user == object %}
+    <ul class="profile-list">
         {% if object.first_name %}
-        <li class="list-group-item profile-item">
+        <li class="profile-item">
+            <span class="type-field">First name</span>
             <span class="field-value">{{ object.first_name }}</span>
-            <span class="type-field">First Name</span>
         </li>
         {% endif %}
-
         {% if object.last_name %}
-        <li class="list-group-item profile-item">
+        <li class="profile-item">
+            <span class="type-field">Last name</span>
             <span class="field-value">{{ object.last_name }}</span>
-            <span class="type-field">Last Name</span>
         </li>
         {% endif %}
-        <li class="list-group-item profile-item" style="margin-top:10px">
+        {% if request.user == object %}
+        <li class="profile-item">
+            <span class="type-field">Email</span>
             <span class="field-value">
                 {% if object.is_email %}
-                Почта подтверждена 
+                <span class="status-pill status-pill--ok">Confirmed</span>
                 {% else %}
-                Почта не подтверждена
+                <span class="status-pill status-pill--warn">Not confirmed</span>
                 {% endif %}
             </span>
-            <span class="type-field">Confirm email</span>
         </li>
-
+        {% endif %}
     </ul>
-    {% if request.user == object %}
-    {% csrf_token %}
-    <a href="{% url 'edit' %}" class="edit-profile-btn">
-        Change data
-    </a>
-    <a class="edit-profile-btn delete-user-btn" aria-current="page" href="{% url 'logout' %}" >Exit</a>
-
-    {% if not request.user.is_email %}
-    <form>
-    <button hx-post="{% url 'confirm-email' %}" 
-        hx-target="#notification"
-        hx-swap="outerHTML"
-        class="edit-profile-btn email-confirm"
-    >confirm email</button>
-    <div id="notification"></div>
-    </form>
     {% endif %}
-    {% else %}
 
-        
-    <form method="POST" action="{% url 'user' object.username %}">
-        {% csrf_token %}
-        <button type="submit" class="btn mess-btn">
-            write
-        </button>
-    </form>
+    {# ============ Действия ============ #}
+    <div class="profile-actions">
 
-    {% if friend %}
-    <form method="POST" action="{% url 'delete-friend' object.pk %}">
-        {% csrf_token %}
-        <button type="submit" class="btn mess-btn">
-                delete friend
-        </button>
-    </form>
-    {% elif sent %}
-    <form method="POST" action="{% url 'cancel-friend-request' object.pk %}">
-        {% csrf_token %}
-        <button type="submit" class="btn mess-btn">
-                cancel request
-        </button>
-    </form>
-    {% elif request %}
-    <form method="POST" action="{% url 'accept-friend-request' object.pk %}">
-        {% csrf_token %}
-        <button type="submit" class="btn mess-btn">
-               accept friend request
-        </button>
-    </form>
+        {% if request.user == object %}
 
-    
-    {% else %}
-    <form method="POST" action="{% url 'friend-request' object.pk %}">
-        {% csrf_token %}
-        {{friend}}
-        {{send}}
-        {{request}}
-        <button type="submit" class="btn mess-btn">
-             send a friend request
-        </button>
-    </form>
+        <a href="{% url 'edit' %}" class="btn-profile btn-profile--primary">Edit profile</a>
 
-    {% endif %}
+        {% if not user.is_email %}
+        <button type="button" class="btn-profile btn-profile--success"
+                hx-post="{% url 'confirm-email' %}"
+                hx-target="#notification"
+                hx-swap="innerHTML">
+            Confirm email
+        </button>
+        <div id="notification" class="notification-area" aria-live="polite"></div>
+        {% endif %}
+
+        <a href="{% url 'logout' %}" class="btn-profile btn-profile--danger-ghost">Exit</a>
+
+        {% else %}
+
+        <form method="post" action="{% url 'user' object.username %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-profile btn-profile--primary">Write a message</button>
+        </form>
+
+        {% if is_friend %}
+        <form method="post" action="{% url 'delete-friend' object.pk %}"
+              onsubmit="return confirm('Remove {{ object.username|escapejs }} from your friends?')">
+            {% csrf_token %}
+            <button type="submit" class="btn-profile btn-profile--secondary">Remove from friends</button>
+        </form>
+        {% elif request_sent %}
+        <form method="post" action="{% url 'cancel-friend-request' object.pk %}">
+            {% csrf_token %}
+            <p class="profile-hint">Friend request sent</p>
+            <button type="submit" class="btn-profile btn-profile--secondary">Cancel request</button>
+        </form>
+        {% elif request_received %}
+        <form method="post" action="{% url 'accept-friend-request' object.pk %}">
+            {% csrf_token %}
+            <p class="profile-hint">{{ object.username }} wants to be your friend</p>
+            <button type="submit" class="btn-profile btn-profile--success">Accept friend request</button>
+        </form>
+        {% else %}
+        <form method="post" action="{% url 'friend-request' object.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-profile btn-profile--secondary">Add to friends</button>
+        </form>
+        {% endif %}
+
+        <form method="post" action="{% url 'block' object.id %}"
+              onsubmit="return confirm('Block {{ object.username|escapejs }}? They will not be able to message you.')">
+            {% csrf_token %}
+            <button type="submit" class="btn-profile btn-profile--danger-ghost">Block user</button>
+        </form>
+
+        {% endif %}
+    </div>
+
     {% endif %}
 </div>
-
-<script>
-    setTimeout(() => {
-        document.querySelectorAll('#notification').forEach(message => {
-            message.remove();
-        });
-    }, 3000);
-</script>
 {% endblock %}
 
+<script>
+    // Сообщение о результате подтверждения почты исчезает через 3 секунды; контейнер остаётся на месте
+    document.body.addEventListener("htmx:afterSwap", function (e) {
+        const box = e.detail.target
+        if (box && box.id === "notification") {
+            setTimeout(() => { box.innerHTML = "" }, 3000)
+        }
+    })
+</script>
+{%

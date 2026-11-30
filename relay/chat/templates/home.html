@@ -122,6 +122,10 @@
 
     <div id="ws-error" class="ws-error" role="alert"></div>
 
+    {% if is_block %}
+        you can't to message this user
+
+    {% else%}
     <div class="message-form-wrap">
 
     <div class="file-preview" id="file-preview" hidden>
@@ -142,7 +146,7 @@
     </div>
 
     </div>
-
+    {% endif %}
     {% else %}
     <div class="chat-placeholder">
       <p>Select a chat to start messaging</p>
@@ -196,6 +200,12 @@
         }
         if (data.type === "typing"){
             if (data.group_uuid === current_chat_uuid) showTyping(data.author)
+            return
+        }
+        if (data.type === "force_block"){
+            if (data.group_uuid === current_chat_uuid) {
+                console.log(111)
+            }
             return
         }
 

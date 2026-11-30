@@ -6,6 +6,7 @@ from django.urls import reverse_lazy
 from django.views import View
 from django.views.generic import ListView, TemplateView, FormView, DeleteView, DetailView, UpdateView
 from .models import Group, User, GroupMemberModel, Event, Message, AttachmentsModel
+from login.models import UserBlockModel
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods
@@ -93,9 +94,10 @@ class HomeView(LoginRequiredMixin, ListView):
         context = super().get_context_data(**kwargs)
 
         group_list = []
+ 
         
         for group in self.object_list:
-            
+
             data = {
                 "name": group.get_name(self.request.user), 
                 "group": group, 
@@ -233,30 +235,39 @@ class ChatView(HomeView):
             member_group.last_read_message_id = id_max
             member_group.save()
 
-
         context = super().get_context_data(**kwargs)
 
         # id последнего сообщения, который прочитал собеседник (для нас)
         com_last_read_mess_id = None 
-        if group.type == group.GroupType.PRIVATE and id_max is not None:
+        companion = None
+        if group.type == group.GroupType.PRIVATE:
             member_group_companion = GroupMemberModel.objects.filter(group=group).exclude(user=self.request.user).first()
-            com_last_read_mess_id = member_group_companion.last_read_message_id
+            companion = member_group_companion.user
 
-            # отправка websocket сообщения для подсчета сообщений (для собеседника)
-            channel_layer = get_channel_layer()
-            payload = {
-                "type": "count_read", 
-                "group_uuid": str(group.uuid), 
-                "id_message_read": id_max, # id последнео прочитаного нами сообщения для собеседника
-            }
+            context["is_block"] = UserBlockModel.objects.filter(
+                Q(block_creater=self.request.user, block_receiver=companion) |
+                Q(block_creater=companion, block_receiver=self.request.user)
+            ).exists()
+
+            if id_max is not None:
             
-            async_to_sync(channel_layer.group_send)(
-                f"user_{member_group_companion.user_id}", 
-                {
+                com_last_read_mess_id = member_group_companion.last_read_message_id
+            
+                # отправка websocket сообщения для подсчета сообщений (для собеседника)
+                channel_layer = get_channel_layer()
+                payload = {
                     "type": "count_read", 
-                    "payload": payload, 
+                    "group_uuid": str(group.uuid), 
+                    "id_message_read": id_max, # id последнео прочитаного нами сообщения для собеседника
                 }
-            )
+                
+                async_to_sync(channel_layer.group_send)(
+                    f"user_{member_group_companion.user_id}", 
+                    {
+                        "type": "count_read", 
+                        "payload": payload, 
+                    }
+                )
 
         context["com_last_read_mess_id"] = com_last_read_mess_id
 
@@ -612,14 +623,6 @@ class CreateGroupView(FormView):
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         user = self.request.user  
-        # groups = user.group_set.all()
-
-        # kwargs["members_queryset"] = (
-        #     User.objects
-        #     .filter(group__in=groups)
-        #     .exclude(id=user.id)
-        #     .distinct()
-        # )
 
         kwargs["members_queryset"] = self.request.user.friends.all()
 

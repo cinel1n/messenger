@@ -1,102 +1,286 @@
-.profile-card {
-    max-width: 500px;
-    margin: 50px auto;
-    padding: 30px;
-    background: #fff;
-    border-radius: 16px;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+/* ==========================================================
+   Переменные (если вынесли их в general.css, этот блок можно удалить)
+   ========================================================== */
+:root {
+    --brand: #3b71ca;
+    --brand-soft: #e3edfb;
+    --page-bg: #eef1f5;
+    --surface: #ffffff;
+    --text: #1f2933;
+    --muted: #7b8794;
+    --border: #e4e7eb;
+    --border-strong: #cbd2d9;
+    --danger: #c21515;
+    --success: #1d8c01;
 }
 
+body:has(.profile-card) {
+    background: var(--page-bg);
+}
+
+
+/* ==========================================================
+   Карточка и шапка
+   ========================================================== */
+.profile-card {
+    width: calc(100% - 24px);
+    max-width: 480px;
+    margin: 24px auto;
+    padding: 28px;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(31, 41, 51, 0.08);
+}
+
+.profile-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.profile-avatar {
+    display: block;
+    width: 112px;
+    height: 112px;
+    margin-bottom: 14px;
+
+    object-fit: cover;
+    background: var(--border);
+    border: 3px solid var(--border);
+    border-radius: 50%;
+}
+
+.profile-name {
+    margin: 0;
+
+    color: var(--text);
+    font-size: 1.4rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.profile-handle {
+    margin: 2px 0 0;
+    color: var(--muted);
+}
+
+.profile-badge {
+    margin-top: 10px;
+    padding: 3px 12px;
+
+    color: var(--brand);
+    background: var(--brand-soft);
+    border-radius: 999px;
+
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+
+/* ==========================================================
+   Список данных
+   ========================================================== */
 .profile-list {
-    border-radius: 10px;
+    margin: 0 0 4px;
+    padding: 0;
+
+    list-style: none;
+    border: 1px solid var(--border);
+    border-radius: 12px;
     overflow: hidden;
 }
 
 .profile-item {
     display: flex;
-    flex-direction: column;
-    padding: 16px 18px;
-    border: none;
-    border-bottom: 1px solid #e9ecef;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
 }
 
 .profile-item:last-child {
-    border-bottom: none;
-}
-
-.field-value {
-    font-size: 17px;
-    font-weight: 500;
-    color: #212529;
-    word-break: break-word;
+    border-bottom: 0;
 }
 
 .type-field {
-    margin-top: 4px;
-    font-size: 13px;
-    color: #6c757d;
+    flex-shrink: 0;
+    color: var(--muted);
+    font-size: 0.85rem;
 }
 
-.edit-profile-btn {
-    display: block;
+.field-value {
+    min-width: 0;
+
+    color: var(--text);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    text-align: right;
+}
+
+.status-pill {
+    padding: 3px 10px;
+
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.status-pill--ok {
+    color: #1f6f3a;
+    background: #e8f6ec;
+}
+
+.status-pill--warn {
+    color: #8a5a00;
+    background: #fff3d6;
+}
+
+
+/* ==========================================================
+   Кнопки
+   ========================================================== */
+.profile-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
     margin-top: 20px;
+}
+
+.profile-actions form {
+    margin: 0;
+}
+
+.btn-profile {
+    display: block;
+    width: 100%;
     padding: 11px 16px;
+
+    border: 1px solid transparent;
+    border-radius: 10px;
+
+    font-size: 0.95rem;
+    font-weight: 500;
+    line-height: 1.2;
     text-align: center;
     text-decoration: none;
+    cursor: pointer;
+
+    transition: background-color 0.2s ease, color 0.2s ease,
+                border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.btn-profile:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+}
+
+.btn-profile.htmx-request {
+    opacity: 0.6;                    /* пока идёт запрос, повторное нажатие невозможно */
+    pointer-events: none;
+}
+
+.btn-profile--primary {
     color: #fff;
-    background: rgb(59, 113, 202);
-    border-radius: 8px;
-    font-weight: 500;
-    transition: transform 0.15s, box-shadow 0.15s;
+    background: var(--brand);
 }
 
-.edit-profile-btn:hover {
+.btn-profile--primary:hover {
     color: #fff;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-.profile-avatar-preview {
-    display: block;
-    width: 120px;
-    height: 120px;
-
-    margin: 0 auto 20px;
-
-    object-fit: cover;
-
-    border-radius: 50%;
-
-    border: 2px solid #dee2e6;
-}
-.delete-user-btn{
-    
-    background-color: brown;
+    background: rgb(49, 98, 180);
 }
 
-.email-confirm{
-    width: 100%;
-    border:0;
-    background-color: rgb(29, 140, 1);
+.btn-profile--secondary {
+    color: var(--text);
+    background: #fff;
+    border-color: var(--border-strong);
+}
+
+.btn-profile--secondary:hover {
+    color: var(--text);
+    background: var(--page-bg);
+}
+
+.btn-profile--success {
+    color: #fff;
+    background: var(--success);
+}
+
+.btn-profile--success:hover {
+    color: #fff;
+    background: #176f01;
+}
+
+.btn-profile--danger-ghost {
+    color: #a92c2c;
+    background: transparent;
+    border-color: #e8bcbc;
+}
+
+.btn-profile--danger-ghost:hover {
+    color: #fff;
+    background: #a92c2c;
+    border-color: #a92c2c;
+}
+
+.profile-hint {
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+
+/* ==========================================================
+   Пользователь заблокирован вами
+   ========================================================== */
+.blocked-box {
+    padding: 18px;
+
+    background: #fff5f5;
+    border: 1px solid #f1c7c7;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.blocked-box p {
+    margin: 0 0 14px;
+    color: #7a2a2a;
+    font-size: 0.9rem;
+}
+
+.blocked-box form {
+    margin: 0;
+}
+
+
+/* ==========================================================
+   Уведомления
+   ========================================================== */
+.notification-area:empty {
+    display: none;
 }
 
 .notification {
-    margin: 15px 0;
     padding: 12px 16px;
 
-    border-radius: 8px;
-    width:10vw;
-    font-size: 14px;
+    border-radius: 10px;
+    font-size: 0.9rem;
     text-align: center;
-    width:100%;
-    transition: opacity 0.2s ease;
 }
 
 .notification.success {
-    background-color: #e8f5e9;
     color: #2e7d32;
-    
+    background: #e8f5e9;
     border: 1px solid #a5d6a7;
 }
-.notification .error{
-    background-color: rgb(177, 14, 14);
-}
+
+.
