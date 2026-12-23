@@ -26,6 +26,8 @@ from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.db.models import Q
 from django_ratelimit.decorators import ratelimit
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 
 User = get_user_model()
 
@@ -124,40 +126,54 @@ class ProfileEditView(UpdateView):
             kwargs={"username":self.request.user.username}
         )
 
+@login_required
+@require_POST
 def delete_friend(request, pk):
     request.user.friends.remove(pk)
     FriendRequestModel.objects.create(from_user_id=pk, to_user_id=request.user.id)
     return HttpResponse("The user has been unfriended")
 
+@login_required
+@require_POST
 def friend_request(request, pk):
     FriendRequestModel.objects.create(from_user_id=request.user.pk, to_user_id=pk)
     return HttpResponse("request was sended")
 
 #принять заявку в др
+@login_required
+@require_POST
 def accept_friend_request(request, pk):
+    request_friend = get_object_or_404(FriendRequestModel, from_user_id=pk, to_user_id=request.user.id)
 
     request.user.friends.add(pk)
-    FriendRequestModel.objects.filter(from_user_id=pk, to_user_id=request.user.id).delete()
+    request_friend.delete()
     return HttpResponse("")
     
 # отклонить заявку в др
+@login_required
+@require_POST
 def decline_friend_request(request, pk):
     # сделать запрет на отправку заявок на какое-то время
 
-    FriendRequestModel.objects.filter(from_user_id=pk, to_user_id=request.user.id).delete()
+    FriendRequestModel.objects.filter(from_user_id=pk, to_user_id=request.user.id).delete
     return HttpResponse("")
     
 
 # отозвать свою заявку в др
+@login_required
+@require_POST
 def cancel_friend_request(request, pk):
     FriendRequestModel.objects.filter(from_user_id=request.user.id, to_user_id=pk).delete
-    
     return HttpResponse("")
     
 from chat.models import Group
 
 @transaction.atomic
+@require_POST
 def block_user(request, pk):
+    if request.user.id == pk:
+        return HttpResponse("you cannot block youself", status=403)
+
     UserBlockModel.objects.create(block_creater_id=request.user.id, block_receiver_id=pk)
     request.user.friends.remove(pk)
 
@@ -185,13 +201,17 @@ def block_user(request, pk):
                 }
             )
 
-    return HttpResponse("user was blocked")
+    referer = request.META.get("HTTP_REFERER")
+    return redirect(referer or "/")
 
 
+@transaction.atomic
+@require_POST
 def unblock_user(request, pk):
     UserBlockModel.objects.filter(block_creater_id=request.user.id, block_receiver_id=pk).delete()
 
-    return HttpResponse("user was unblocked")
+    referer = request.META.get("HTTP_REFERER")
+    return redirect(referer or "/")
 
 
 class FriendsView(ListView):
@@ -213,6 +233,8 @@ class FriendsView(ListView):
 
         context["send_request"] = [req for req in requests if req.from_user_id == user.id]
         context["get_request"] = [req for req in requests if req.to_user_id == user.id]
+
+        context["block_users"] = UserBlockModel.objects.filter(block_creater=user)
 
         return context
 

@@ -70,56 +70,60 @@
         {% if request.user == object %}
 
         <a href="{% url 'edit' %}" class="btn-profile btn-profile--primary">Edit profile</a>
+        <a href="{% url 'logout' %}" class="btn-profile btn-profile--danger-ghost">Exit</a>
 
         {% if not user.is_email %}
-        <button type="button" class="btn-profile btn-profile--success"
+        <button type="button" class="btn-profile btn-profile--success btn-profile--wide"
                 hx-post="{% url 'confirm-email' %}"
                 hx-target="#notification"
-                hx-swap="innerHTML">
+                hx-swap="beforebegin">
             Confirm email
         </button>
         <div id="notification" class="notification-area" aria-live="polite"></div>
         {% endif %}
 
-        <a href="{% url 'logout' %}" class="btn-profile btn-profile--danger-ghost">Exit</a>
-
         {% else %}
 
         <form method="post" action="{% url 'user' object.username %}">
             {% csrf_token %}
-            <button type="submit" class="btn-profile btn-profile--primary">Write a message</button>
+            <button type="submit" class="btn-profile btn-profile--primary">Message</button>
         </form>
 
         {% if is_friend %}
         <form method="post" action="{% url 'delete-friend' object.pk %}"
-              onsubmit="return confirm('Remove {{ object.username|escapejs }} from your friends?')">
+            onsubmit="return confirm('Remove {{ object.username|escapejs }} from your friends?')">
             {% csrf_token %}
-            <button type="submit" class="btn-profile btn-profile--secondary">Remove from friends</button>
+            <button type="submit" class="btn-profile btn-profile--secondary">Remove friend</button>
         </form>
         {% elif request_sent %}
         <form method="post" action="{% url 'cancel-friend-request' object.pk %}">
             {% csrf_token %}
-            <p class="profile-hint">Friend request sent</p>
-            <button type="submit" class="btn-profile btn-profile--secondary">Cancel request</button>
+            <button type="submit" class="btn-profile btn-profile--secondary" title="Friend request sent">Cancel request</button>
         </form>
         {% elif request_received %}
         <form method="post" action="{% url 'accept-friend-request' object.pk %}">
             {% csrf_token %}
-            <p class="profile-hint">{{ object.username }} wants to be your friend</p>
-            <button type="submit" class="btn-profile btn-profile--success">Accept friend request</button>
+            <button type="submit" class="btn-profile btn-profile--success" title="{{ object.username }} wants to be your friend">Accept request</button>
         </form>
         {% else %}
         <form method="post" action="{% url 'friend-request' object.pk %}">
             {% csrf_token %}
-            <button type="submit" class="btn-profile btn-profile--secondary">Add to friends</button>
+            <button type="submit" class="btn-profile btn-profile--secondary">Add friend</button>
         </form>
         {% endif %}
 
-        <form method="post" action="{% url 'block' object.id %}"
-              onsubmit="return confirm('Block {{ object.username|escapejs }}? They will not be able to message you.')">
-            {% csrf_token %}
-            <button type="submit" class="btn-profile btn-profile--danger-ghost">Block user</button>
-        </form>
+        <details class="more-menu">
+            <summary aria-label="More actions" title="More actions">
+                <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
+            </summary>
+            <div class="more-menu-list">
+                <form method="post" action="{% url 'block' object.id %}"
+                    onsubmit="return confirm('Block {{ object.username|escapejs }}? They will not be able to message you.')">
+                    {% csrf_token %}
+                    <button type="submit" class="more-menu-item">Block user</button>
+                </form>
+            </div>
+        </details>
 
         {% endif %}
     </div>
@@ -136,5 +140,12 @@
             setTimeout(() => { box.innerHTML = "" }, 3000)
         }
     })
+    function closeMenus(except) {
+    document.querySelectorAll(".more-menu[open]").forEach(d => {
+        if (d !== except) d.removeAttribute("open")
+    })
+}
+document.addEventListener("click", e => closeMenus(e.target.closest(".more-menu")))
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenus(null) })
 </script>
 {%

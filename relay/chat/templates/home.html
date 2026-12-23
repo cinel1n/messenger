@@ -28,7 +28,7 @@
       <img class="avatar-user" src="{{ group.avatar }}" alt="" loading="lazy">
       <div class="chat-info">
         <h3 class="name-user">{{ group.name }}</h3>
-        <p class="last-message text-truncate">{{ group.group.last_message|default:"no messages" }}</p>
+        <p class="last-message text-truncate">{{ group.group.last_message|default:"" }}</p>
       </div>
       <span class="unread-badge" id="count-no-read-{{ group.group.uuid }}">{{ group.no_read_message }}</span>
     </a>
@@ -607,6 +607,8 @@
                         }))
 
                         messageInput.value = ''
+                        clearAttachment()
+
                         messageInput.focus()
                     } else {
                         console.error('WebSocket no connected')

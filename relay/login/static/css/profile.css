@@ -148,30 +148,44 @@ body:has(.profile-card) {
 /* ==========================================================
    Кнопки
    ========================================================== */
+/* ==========================================================
+   Кнопки (компактные, в ряд)
+   ========================================================== */
 .profile-actions {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+
+    margin-top: 16px;
 }
 
-.profile-actions form {
+/* формы и кнопки-ссылки делят ряд поровну, переносятся только на очень узком экране */
+.profile-actions > form,
+.profile-actions > .btn-profile {
+    flex: 1 1 130px;
     margin: 0;
+}
+
+.btn-profile--wide,
+.notification-area {
+    flex: 1 1 100%;
 }
 
 .btn-profile {
     display: block;
     width: 100%;
-    padding: 11px 16px;
+    padding: 8px 12px;
 
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: 8px;
 
-    font-size: 0.95rem;
+    font-size: 0.88rem;
     font-weight: 500;
-    line-height: 1.2;
+    line-height: 1.3;
     text-align: center;
     text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
 
     transition: background-color 0.2s ease, color 0.2s ease,
@@ -231,14 +245,90 @@ body:has(.profile-card) {
     border-color: #a92c2c;
 }
 
-.profile-hint {
-    margin: 0 0 8px;
-    color: var(--muted);
-    font-size: 0.85rem;
-    text-align: center;
+
+/* ==========================================================
+   Меню «⋯» (опасные действия спрятаны)
+   ========================================================== */
+.more-menu {
+    position: relative;
+    flex: 0 0 auto;
 }
 
+.more-menu > summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
 
+    width: 36px;
+    height: 36px;
+
+    color: var(--muted);
+    background: #fff;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+
+    list-style: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.more-menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.more-menu > summary:hover,
+.more-menu[open] > summary {
+    color: var(--text);
+    background: var(--page-bg);
+}
+
+.more-menu > summary:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+}
+
+.more-menu-list {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 10;
+
+    min-width: 170px;
+    padding: 4px;
+
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(31, 41, 51, 0.15);
+}
+
+.more-menu-list form {
+    margin: 0;
+}
+
+.more-menu-item {
+    display: block;
+    width: 100%;
+    padding: 8px 12px;
+
+    color: #a92c2c;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+
+    font-size: 0.88rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.more-menu-item:hover {
+    background: #fdecec;
+}
+
+.more-menu-item:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: -2px;
+}
 /* ==========================================================
    Пользователь заблокирован вами
    ========================================================== */

@@ -319,3 +319,152 @@ body:has(.friends-card) {
     background: var(--page-bg);
     border-color: #cbd2d9;
 }
+
+/* ==========================================================
+   Группировка вкладок
+   ========================================================== */
+
+.friends-tabs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+
+    overflow: visible;
+}
+
+.friends-tabs-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.friends-tabs-group--right {
+    margin-left: auto;
+}
+
+/* ==========================================================
+   Вкладки
+   ========================================================== */
+
+.friends-tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    margin-bottom: -1px;
+    padding: 11px 14px;
+
+    color: var(--muted);
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+
+    font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
+
+    cursor: pointer;
+
+    transition:
+        color 0.2s ease,
+        border-color 0.2s ease,
+        background-color 0.2s ease;
+}
+
+.friends-tab:hover {
+    color: var(--text);
+}
+
+.friends-tab.is-active {
+    color: var(--brand);
+    border-bottom-color: var(--brand);
+}
+
+.friends-tab:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: -2px;
+    border-radius: 6px;
+}
+
+/* ==========================================================
+   Счётчики
+   ========================================================== */
+
+.friends-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 21px;
+    height: 21px;
+    padding: 0 6px;
+
+    color: var(--muted);
+    background: var(--page-bg);
+    border-radius: 999px;
+
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.friends-count--alert {
+    color: #fff;
+    background: var(--brand);
+}
+
+.friends-count--alert.is-zero {
+    color: var(--muted);
+    background: var(--page-bg);
+}
+
+/* ==========================================================
+   Заблокированные пользователи
+   ========================================================== */
+
+.friend-meta--blocked {
+    color: var(--danger);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+/* ==========================================================
+   Адаптивность
+   ========================================================== */
+
+@media (max-width: 575.98px) {
+
+    .friends-tabs {
+        flex-wrap: wrap;
+        gap: 0;
+    }
+
+    .friends-tabs-group {
+        flex-wrap: wrap;
+    }
+
+    .friends-tabs-group--right {
+        margin-left: auto;
+    }
+
+    .friends-tab {
+        padding: 10px 8px;
+        gap: 5px;
+        font-size: 0.82rem;
+    }
+}
+
+@media (max-width: 380px) {
+
+    .friends-tabs {
+        justify-content: flex-start;
+    }
+
+    .friends-tabs-group--right {
+        margin-left: 0;
+    }
+}

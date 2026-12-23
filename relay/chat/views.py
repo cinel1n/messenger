@@ -369,7 +369,7 @@ def accounts_search_view(request):
 def delete_message_view(request, pk):
     message = get_object_or_404(Message, id=pk)
     if message.author != request.user:
-        return HttpResponse("You cannot delete this message", 403)
+        return HttpResponse("You cannot delete this message", status=403)
 
     group = message.group
 
@@ -409,7 +409,7 @@ def delete_group_member(request, id):
 
         channel_layer = get_channel_layer()
         async_to_sync(channel_layer.group_send)(
-            f"user_{user.id}", 
+            f"user_{member.user_id}", 
             {
                 "type":"force_disconnect", 
                 "group_uuid":str(group.uuid),
@@ -526,7 +526,7 @@ def validate_file(file):
         finally:
             file.seek(0) # восстанавливается указатель файла
 
-        return True
+        return ext
 
     elif ext in FILE_TYPES:
         if file.size > MAX_FILE_BYTES:
@@ -544,13 +544,17 @@ def validate_file(file):
         elif ext == ".txt" and b"\x00" in head:
             raise ValidationError("File content does not match its extension")
 
-        return True
+        return ext
     else:
         raise ValidationError("invalid file extension")
 
 
+
+
+
 @require_POST
 def file_upload(request, uuid):
+    from login.validators import compress_image
     if not request.user.is_authenticated:
         return JsonResponse({"error": "Authentication required"}, status=401)
 
@@ -564,11 +568,17 @@ def file_upload(request, uuid):
     ext = ext.lower()
 
     try:
-        vf = validate_file(file)
+        ext = validate_file(file)
+        
     except ValidationError as error:
         return JsonResponse({"error": error.message}, status=error.code)
 
+    
     org_name = file.name.strip()[:240]
+
+    if ext in IMAGE_EXTS:
+        file = compress_image(file, name=org_name, resolution=(2560, 2560))
+
     with transaction.atomic():
         attachment = AttachmentsModel.objects.create(
             file=file, 

@@ -31,6 +31,13 @@ def data_attachment(att):
 class GroupConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         self.user = self.scope["user"]
+
+        if not self.user.is_authenticated:
+            return await self.send(text_data=json.dumps({
+                    "type":"error", 
+                    "message": "you is not authenticated"
+                }))
+
         # персональная группа для точечных команд конкретному пользователю
         self.user_channel_group = f"user_{self.user.pk}"
         await self.channel_layer.group_add(self.user_channel_group, self.channel_name)

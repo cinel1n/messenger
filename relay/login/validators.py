@@ -13,10 +13,13 @@ def validate_avatar_size(img):
         )
 
 
-def compress_image(image):
+def compress_image(image, name=None, resolution=None):
     img = Image.open(image)
 
-    img.thumbnail((640, 640))
+    if resolution is None:
+        resolution = (640, 640)
+
+    img.thumbnail(resolution)
 
     buffer = BytesIO()
 
@@ -29,8 +32,10 @@ def compress_image(image):
         quality=85,
         optimize=True,
     )
+    if name is None:
+        name = "avatar.jpg"
 
     return ContentFile(
         buffer.getvalue(),
-        name="avatar.jpg",
+        name=name,
     )
