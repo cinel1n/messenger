@@ -76,7 +76,7 @@ class GroupConsumer(AsyncWebsocketConsumer):
     
     async def data_text_message(self):
         message_content = self.text_data.get("message", None)
-        pk_attachment = self.text_data.get("pk_attachment", None)
+        pk_attachments = self.text_data.get("pk_attachments", [])
 
         if self.group.type == Group.GroupType.PRIVATE:
             user1 = self.member_ids[0]
@@ -93,9 +93,10 @@ class GroupConsumer(AsyncWebsocketConsumer):
                 return 
 
         # провека на содержание сообщения
-        if not await self.valid_text_data(self.type, message_content, pk_attachment) and \
-            (pk_attachment == 0 or pk_attachment is None):
-            return 
+        for pk_attachment in pk_attachments:
+            if not await self.valid_text_data(self.type, message_content, pk_attachment) and \
+                (pk_attachment == 0 or pk_attachment is None):
+                return 
 
         # Проверка на спам 
         if not await check_message_rate_limit(self.user.id):
@@ -120,13 +121,15 @@ class GroupConsumer(AsyncWebsocketConsumer):
         )     
         payload["message"] = message_content
         payload["message_id"] = message.id
+        payload["attachments"] = []
 
-        if pk_attachment is not None and pk_attachment != 0:
-            attachment = await database_sync_to_async(AttachmentsModel.objects.get)(pk=pk_attachment, author=self.user)
-            attachment.message = message
-            await database_sync_to_async(attachment.save)()
+        for pk_attachment in pk_attachments:
+            if pk_attachment is not None and pk_attachment != 0:
+                attachment = await database_sync_to_async(AttachmentsModel.objects.get)(pk=pk_attachment, author=self.user)
+                attachment.message = message
+                await database_sync_to_async(attachment.save)()
 
-            payload["attachments"] = [data_attachment(att=attachment),]
+            payload["attachments"].append(data_attachment(att=attachment))
 
         for id_member in self.member_ids:
             await self.channel_layer.group_send(

@@ -549,9 +549,6 @@ def validate_file(file):
         raise ValidationError("invalid file extension")
 
 
-
-
-
 @require_POST
 def file_upload(request, uuid):
     from login.validators import compress_image

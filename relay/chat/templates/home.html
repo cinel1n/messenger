@@ -129,13 +129,15 @@
     <div class="message-form-wrap">
 
     <div class="file-preview" id="file-preview" hidden>
-        <img class="file-preview-thumb" id="file-preview-thumb" alt="" hidden>
-        <span class="file-preview-name" id="file-preview-name"></span>
-        <button type="button" class="file-preview-remove" id="file-preview-remove" aria-label="Remove file">&times;</button>
+        <div id="file-preview-list"></div>
+        <button type="button" class="file-preview-remove"
+                id="file-preview-remove" aria-label="Remove files">
+            &times;
+        </button>
     </div>
 
     <div class="message-form">
-        <input id="file-input" class="visually-hidden" type="file">
+        <input id="file-input" class="visually-hidden" type="file" multiple>
 
         <label class="attach-btn" for="file-input" title="Attach image" aria-label="Attach image">
         <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
@@ -493,12 +495,13 @@
             const messageInput = document.getElementById('message-input')
             const sendButton = document.getElementById('send-button')
             const fileInput = document.getElementById("file-input")
+            let selectedFiles = []
 
+            const MAX_FILES = 5
             const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
             const preview = document.getElementById("file-preview")
-            const previewThumb = document.getElementById("file-preview-thumb")
-            const previewName = document.getElementById("file-preview-name")
+            const previewList = document.getElementById("file-preview-list")
             const previewRemove = document.getElementById("file-preview-remove")
             const attachBtn = document.querySelector(".attach-btn")
             let previewUrl = null
@@ -520,39 +523,57 @@
                     group_uuid: current_chat_uuid,
                 }))
             })
+
+
             function clearAttachment() {
+                selectedFiles = []
                 fileInput.value = ""
-                if (previewUrl) {
-                    URL.revokeObjectURL(previewUrl)          // освобождаем память от временной ссылки
-                    previewUrl = null
-                }
-                previewThumb.removeAttribute("src")
-                previewThumb.hidden = true
-                preview.hidden = true
-                attachBtn.classList.remove("has-file")
+                renderPreview()
             }
 
-            fileInput.addEventListener("change", () => {
-                const file = fileInput.files[0]
-                if (!file) {
-                    clearAttachment()
-                    return
-                }
-                if (file.size > MAX_UPLOAD_BYTES) {           // быстрая проверка, окончательную делает сервер
-                    showError("File is too large")
-                    clearAttachment()
-                    return
-                }
+        function renderPreview() {
+            previewList.replaceChildren()
 
-                if (previewUrl) URL.revokeObjectURL(previewUrl)
-                previewUrl = URL.createObjectURL(file)
-                previewThumb.src = previewUrl
-                previewThumb.hidden = false
-                previewName.textContent = file.name
-                preview.hidden = false
-                attachBtn.classList.add("has-file")
+            selectedFiles.forEach((file, index) => {
+                const item = document.createElement("div")
+                item.className = "file-preview-item"
+                item.textContent = `${file.name} (${formatSize(file.size)})`
+
+                const removeBtn = document.createElement("button")
+                removeBtn.type = "button"
+                removeBtn.textContent = "×"
+                removeBtn.setAttribute("aria-label", `Remove ${file.name}`)
+                removeBtn.addEventListener("click", () => {
+                    selectedFiles.splice(index, 1)
+                    renderPreview()
+                })
+
+                item.append(removeBtn)
+                previewList.append(item)
             })
 
+            preview.hidden = selectedFiles.length === 0
+            attachBtn.classList.toggle("has-file", selectedFiles.length > 0)
+        }
+
+        fileInput.addEventListener("change", () => {
+            const added = Array.from(fileInput.files)
+            fileInput.value = ""          // сбрасываем, чтобы можно было выбрать тот же файл снова
+
+            for (const file of added) {
+                if (selectedFiles.length >= MAX_FILES) {
+                    showError(`You can attach up to ${MAX_FILES} files`)
+                    break
+                }
+                if (file.size > MAX_UPLOAD_BYTES) {
+                    showError(`File ${file.name} is too large`)
+                    continue
+                }
+                selectedFiles.push(file)
+            }
+
+            renderPreview()
+        })
             previewRemove.addEventListener("click", clearAttachment)
 
             if (messageInput && sendButton) {
@@ -573,73 +594,91 @@
                     }
                 })
 
+                
                 async function sendMessage() {
-                    const content = messageInput.value.trim();
-                    const fileContent = fileInput.files[0];
+                    const content = messageInput.value.trim()
+                    const files = [...selectedFiles]
                     
 
-                    if (!content && !fileContent) {
-                        alert('enter a message!')
+                    if (!content && files.length === 0) {
+                        alert("Enter a message!")
                         return
                     }
 
-                    if (chatWebSocket.readyState === WebSocket.OPEN) {
-                        let pk_attachment = 0
+                    if (chatWebSocket.readyState !== WebSocket.OPEN) {
+                        showError("WebSocket is not connected")
+                        return
+                    }
 
-                        if (fileContent){
-                            try {
-                                const data_file = await uploadFile(fileContent, current_chat_uuid) ;  
-                                pk_attachment = data_file.pk_attachment;
-                            }
-                            catch (error) {
-                                return showError(data_file.error.message)
-                                return showError("Error file: incorect file extension, file is None or file too large")
-;
-                            }
-                        }   
-                        
+                    sendButton.disabled = true
 
+                    try {
+                        const pk_attachments = []
+
+                        // Загружаем все файлы
+                        for (const file of files) {
+                            const data_file = await uploadFile(file)
+
+                            if (!data_file.pk_attachment) {
+                                throw new Error(
+                                    data_file.error?.message || "File upload failed"
+                                )
+                            }
+
+                            pk_attachments.push(data_file.pk_attachment)
+                        }
+
+                        // Отправляем одно сообщение со всеми вложениями
                         chatWebSocket.send(JSON.stringify({
-                            'type': "text_message",
-                            'group_uuid': current_chat_uuid, 
-                            'message': content,
-                            "pk_attachment": pk_attachment,
+                            type: "text_message",
+                            group_uuid: current_chat_uuid,
+                            message: content,
+                            pk_attachments: pk_attachments,
                         }))
 
-                        messageInput.value = ''
+                        messageInput.value = ""
                         clearAttachment()
-
                         messageInput.focus()
-                    } else {
-                        console.error('WebSocket no connected')
-                        alert('No connected with server!')
+
+                    } catch (error) {
+                        showError(error.message)
+
+                    } finally {
+                        sendButton.disabled = false
                     }
                 }
-                async function uploadFile(fileContent, current_chat_uuid){
-                    
-                    const formData = new FormData();
+                }
+                async function uploadFile(fileContent) {
+                    const formData = new FormData()
+
                     {% if group_name %}
                     const url = "{% url 'file-upload' group.uuid %}";
                     {% endif %}
                     const CSRF_TOKEN = "{{ csrf_token }}"
 
-                    formData.append('file', fileContent)
+                    formData.append("file", fileContent)
 
-                    const response = await fetch(url, 
-                        {
-                        method:"POST", 
-                        body: formData, 
+                    const response = await fetch(url, {
+                        method: "POST",
+                        body: formData,
                         credentials: "include",
                         headers: {
                             "X-CSRFToken": CSRF_TOKEN
                         }
-                        }
-                    )
-                    return response.json();
+                    })
 
+                    const data = await response.json()
+
+                    if (!response.ok) {
+                        throw new Error(
+                            data.error?.message || "File upload failed"
+                        )
+                    }
+
+                    return data
                 }
             }
-        }
+        
 
 
         // Автоскролл к последним сообщениям
